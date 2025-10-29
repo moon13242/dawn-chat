@@ -1,0 +1,102 @@
+import { useState, useEffect } from "react";
+import { generateKeyPair, deriveSharedKey, encryptMessage, decryptMessage } from "@/lib/crypto";
+
+interface KeyStore {
+  publicKey: string;
+  privateKey: string;
+  sharedKeys: Map<string, CryptoKey>;
+}
+
+export function useEncryption() {
+  const [keyStore, setKeyStore] = useState<KeyStore | null>(null);
+
+  useEffect(() => {
+    const initKeys = async () => {
+      const stored = localStorage.getItem('cypherChat_keys');
+      
+      if (stored) {
+        const { publicKey, privateKey } = JSON.parse(stored);
+        
+        // Load shared keys from localStorage
+        const sharedKeysData = localStorage.getItem('cypherChat_sharedKeys');
+        const sharedKeys = new Map<string, CryptoKey>();
+        
+        if (sharedKeysData) {
+          const savedPeers = JSON.parse(sharedKeysData);
+          for (const [peerId, peerPublicKey] of Object.entries(savedPeers)) {
+            try {
+              const sharedKey = await deriveSharedKey(privateKey, peerPublicKey as string);
+              sharedKeys.set(peerId, sharedKey);
+            } catch (error) {
+              console.error(`Failed to derive key for peer ${peerId}:`, error);
+            }
+          }
+        }
+        
+        setKeyStore({
+          publicKey,
+          privateKey,
+          sharedKeys,
+        });
+      } else {
+        const keys = await generateKeyPair();
+        localStorage.setItem('cypherChat_keys', JSON.stringify(keys));
+        setKeyStore({
+          ...keys,
+          sharedKeys: new Map(),
+        });
+      }
+    };
+
+    initKeys();
+  }, []);
+
+  const addPeerKey = async (peerId: string, peerPublicKey: string) => {
+    if (!keyStore) return;
+
+    try {
+      const sharedKey = await deriveSharedKey(keyStore.privateKey, peerPublicKey);
+      const newSharedKeys = new Map(keyStore.sharedKeys);
+      newSharedKeys.set(peerId, sharedKey);
+      
+      // Persist peer public key for future key derivation
+      const sharedKeysData = localStorage.getItem('cypherChat_sharedKeys');
+      const savedPeers = sharedKeysData ? JSON.parse(sharedKeysData) : {};
+      savedPeers[peerId] = peerPublicKey;
+      localStorage.setItem('cypherChat_sharedKeys', JSON.stringify(savedPeers));
+      
+      setKeyStore({
+        ...keyStore,
+        sharedKeys: newSharedKeys,
+      });
+    } catch (error) {
+      console.error('Failed to derive shared key:', error);
+    }
+  };
+
+  const encrypt = async (peerId: string, message: string) => {
+    if (!keyStore) throw new Error('Keys not initialized');
+    
+    const sharedKey = keyStore.sharedKeys.get(peerId);
+    if (!sharedKey) throw new Error('No shared key for peer');
+
+    return await encryptMessage(message, sharedKey);
+  };
+
+  const decrypt = async (peerId: string, ciphertext: string, iv: string) => {
+    if (!keyStore) throw new Error('Keys not initialized');
+    
+    const sharedKey = keyStore.sharedKeys.get(peerId);
+    if (!sharedKey) throw new Error('No shared key for peer');
+
+    return await decryptMessage(ciphertext, iv, sharedKey);
+  };
+
+  return {
+    publicKey: keyStore?.publicKey,
+    addPeerKey,
+    encrypt,
+    decrypt,
+    isReady: !!keyStore,
+  };
+}
