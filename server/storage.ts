@@ -17,7 +17,9 @@ export interface IStorage {
   
   // Peer management
   getPeer(id: string): Promise<Peer | undefined>;
+  getPeerByName(name: string): Promise<Peer | undefined>;
   getAllPeers(): Promise<Peer[]>;
+  searchPeersByName(query: string): Promise<Peer[]>;
   createPeer(peer: InsertPeer): Promise<Peer>;
   updatePeerStatus(id: string, status: string): Promise<void>;
   deletePeer(id: string): Promise<void>;
@@ -65,8 +67,20 @@ export class DatabaseStorage implements IStorage {
     return peer || undefined;
   }
 
+  async getPeerByName(name: string): Promise<Peer | undefined> {
+    const [peer] = await db.select().from(peers).where(eq(peers.name, name));
+    return peer || undefined;
+  }
+
   async getAllPeers(): Promise<Peer[]> {
     return await db.select().from(peers);
+  }
+
+  async searchPeersByName(query: string): Promise<Peer[]> {
+    return await db
+      .select()
+      .from(peers)
+      .where(eq(peers.name, query));
   }
 
   async createPeer(insertPeer: InsertPeer): Promise<Peer> {

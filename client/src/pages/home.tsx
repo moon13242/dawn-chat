@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { PeerList } from "@/components/peer-list";
+import { PeerSearch } from "@/components/peer-search";
 import { ChatWindow } from "@/components/chat-window";
 import { PeerDiscovery } from "@/components/peer-discovery";
 import { ConnectionStatus } from "@/components/connection-status";
@@ -41,8 +41,19 @@ export default function Home() {
 
   const { publicKey, privateKey, addPeerKey, encrypt, decrypt, isReady, setKeys } = useEncryption();
 
-  const { data: peers = [], isLoading } = useQuery<Peer[]>({
+  const { data: peers = [] } = useQuery<Peer[]>({
     queryKey: ['/api/peers'],
+  });
+
+  const { data: selectedPeerData } = useQuery<Peer | undefined>({
+    queryKey: ['/api/peers', selectedPeer],
+    queryFn: async () => {
+      if (!selectedPeer) return undefined;
+      const response = await fetch(`/api/peers/${selectedPeer}`);
+      if (!response.ok) return undefined;
+      return response.json();
+    },
+    enabled: !!selectedPeer,
   });
 
   const { isConnected, sendMessage } = useWebSocket(myPeerId);
@@ -145,7 +156,6 @@ export default function Home() {
   }
 
   const connectedPeers = peers.filter(p => p.status === 'online');
-  const selectedPeerData = peers.find(p => p.id === selectedPeer);
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -199,12 +209,10 @@ export default function Home() {
           <ConnectionStatus connectedCount={connectedPeers.length} />
         </div>
 
-        {/* Peer List */}
-        <PeerList
-          peers={peers}
+        {/* Peer Search */}
+        <PeerSearch
           selectedPeerId={selectedPeer}
           onSelectPeer={setSelectedPeer}
-          isLoading={isLoading}
         />
       </div>
 

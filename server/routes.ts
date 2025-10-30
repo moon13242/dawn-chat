@@ -109,15 +109,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get single peer by ID
+  app.get('/api/peers/:id', async (req, res) => {
+    try {
+      const peer = await storage.getPeer(req.params.id);
+      if (!peer) {
+        return res.status(404).json({ error: 'Peer not found' });
+      }
+      res.json(peer);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch peer' });
+    }
+  });
+
+  // Search peers by username
+  app.get('/api/peers/search/:username', async (req, res) => {
+    try {
+      const peers = await storage.searchPeersByName(req.params.username);
+      res.json(peers);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to search peers' });
+    }
+  });
+
   // Create new peer
   app.post('/api/peers', async (req, res) => {
     try {
       const peerData = insertPeerSchema.parse(req.body);
+      
+      // Check if username already exists (unless it's the same peer updating)
+      const existingPeerByName = await storage.getPeerByName(peerData.name);
+      if (existingPeerByName && existingPeerByName.id !== peerData.id) {
+        return res.status(409).json({ error: 'Username already taken' });
+      }
+      
       const peer = await storage.createPeer(peerData);
       res.json(peer);
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: 'Invalid peer data', details: error.errors });
+      } else if ((error as any).code === '23505') {
+        // Unique constraint violation
+        res.status(409).json({ error: 'Username already taken' });
       } else {
         res.status(500).json({ error: 'Failed to create peer' });
       }
