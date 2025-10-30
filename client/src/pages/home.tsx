@@ -7,7 +7,7 @@ import { ConnectionStatus } from "@/components/connection-status";
 import { AccountSetup } from "@/components/account-setup";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { useEncryption } from "@/hooks/use-encryption";
-import { Shield, Plus, Settings, Download, Mail, User, Copy, Check } from "lucide-react";
+import { Shield, Plus, Settings, Download, Mail, User, Copy, Check, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import type { Peer } from "@shared/schema";
@@ -167,6 +167,15 @@ export default function Home() {
     });
   };
 
+  const handleCopyShareInfo = async () => {
+    const shareText = `Connect with me on CypherChat!\n\nUsername: ${myName}\nPeer ID: ${myPeerId}`;
+    await navigator.clipboard.writeText(shareText);
+    toast({
+      title: "Connection info copied",
+      description: "Share this with others to connect securely",
+    });
+  };
+
   if (showAccountSetup) {
     return (
       <AccountSetup
@@ -233,7 +242,7 @@ export default function Home() {
 
           {/* User Profile */}
           <div className="mb-3 p-3 bg-sidebar-accent/50 rounded-lg border border-sidebar-border">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 mb-2">
               <Avatar className="h-10 w-10 border border-sidebar-border">
                 <AvatarFallback className="bg-primary/10 text-primary font-bold">
                   {myName.substring(0, 2).toUpperCase()}
@@ -266,6 +275,16 @@ export default function Home() {
                 </div>
               </div>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopyShareInfo}
+              className="w-full"
+              data-testid="button-share-info"
+            >
+              <Share2 className="w-3 h-3 mr-2" />
+              Share Connection Info
+            </Button>
           </div>
 
           <ConnectionStatus connectedCount={connectedPeers.length} />
