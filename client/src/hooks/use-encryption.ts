@@ -84,10 +84,17 @@ export function useEncryption() {
   };
 
   const decrypt = async (peerId: string, ciphertext: string, iv: string) => {
-    if (!keyStore) throw new Error('Keys not initialized');
+    if (!keyStore) {
+      console.error('Decrypt failed: Keys not initialized');
+      throw new Error('Keys not initialized');
+    }
     
     const sharedKey = keyStore.sharedKeys.get(peerId);
-    if (!sharedKey) throw new Error('No shared key for peer');
+    if (!sharedKey) {
+      console.error(`Decrypt failed: No shared key for peer ${peerId}`);
+      console.error('Available peer keys:', Array.from(keyStore.sharedKeys.keys()));
+      throw new Error(`No shared key for peer ${peerId}`);
+    }
 
     return await decryptMessage(ciphertext, iv, sharedKey);
   };
