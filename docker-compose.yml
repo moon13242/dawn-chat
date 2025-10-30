@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  cypherchat:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://cypherchat:cypherchat@db:5432/cypherchat
+      - PGUSER=cypherchat
+      - PGPASSWORD=cypherchat
+      - PGDATABASE=cypherchat
+    depends_on:
+      - db
+    restart: unless-stopped
+    networks:
+      - cypherchat-network
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=cypherchat
+      - POSTGRES_PASSWORD=cypherchat
+      - POSTGRES_DB=cypherchat
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - cypherchat-network
+
+volumes:
+  postgres-data:
+
+networks:
+  cypherchat-network:
+    driver: bridge

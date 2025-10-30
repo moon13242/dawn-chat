@@ -4,7 +4,18 @@
 
 CypherChat is a privacy-first, peer-to-peer encrypted messaging application designed for the DAWN Black Box network. It enables direct communication between peers without any centralized servers, using end-to-end encryption with no metadata leakage. The application combines a cypherpunk aesthetic with modern messaging UX, emphasizing security and user sovereignty.
 
-**Core Philosophy**: "Encrypted by default, visible by design" - every message is encrypted end-to-end, stored only locally, and works offline via mesh networking.
+**Core Philosophy**: "Encrypted by default, visible by design" - every message is encrypted end-to-end, stored persistently in PostgreSQL, and ready for mesh networking.
+
+## DAWN Black Box Deployment
+
+CypherChat is containerized and ready to run on DAWN Black Box devices:
+
+- **Docker Container**: Full Docker support with docker-compose.yml
+- **Linux Container**: Can run in LXC containers
+- **Standalone**: Direct installation on Linux systems
+- **Persistent Storage**: PostgreSQL database survives restarts
+- **Recovery System**: Email-based identity recovery (with password encryption)
+- **Multi-Device**: Export/import identity across devices
 
 ## User Preferences
 
@@ -30,9 +41,11 @@ Preferred communication style: Simple, everyday language.
 
 **Real-time Communication**: WebSocket server (ws library) for bi-directional communication, peer status updates, and instant message delivery. Each client maintains a persistent WebSocket connection identified by their peer ID.
 
-**Storage Strategy**: Dual-mode storage implementation via `IStorage` interface:
-- Development/Demo: In-memory storage (`MemStorage`) with Map-based data structures
-- Production-ready: Database schema defined for PostgreSQL via Drizzle ORM (not yet implemented but structured for easy migration)
+**Storage Strategy**: PostgreSQL database via Drizzle ORM implementing `IStorage` interface:
+- Production: `DatabaseStorage` using PostgreSQL with Neon serverless driver
+- Tables: users, peers, messages, recovery_codes
+- Persistent storage survives application restarts
+- Supports email-based recovery with encrypted private key backups
 
 **Cryptography**: 
 - Server-side: Node.js crypto module using ECDH (secp256k1 curve) for key exchange and AES-256-GCM for message encryption
@@ -42,6 +55,13 @@ Preferred communication style: Simple, everyday language.
 **Session Management**: Uses express-session with connect-pg-simple for PostgreSQL session storage (when database is provisioned).
 
 ### Data Models
+
+**Users Table**:
+- Unique user ID (client-generated UUID with "peer-" prefix)
+- Email address (unique, for recovery)
+- Display name
+- Public key (ECDH public key in JWK format)
+- Encrypted private key (password-encrypted backup)
 
 **Peers Table**:
 - Unique peer ID (client-generated UUID with "peer-" prefix)
@@ -57,6 +77,13 @@ Preferred communication style: Simple, everyday language.
 - Encryption flag
 - Delivery status (sent/delivered)
 - Timestamp
+
+**Recovery Codes Table**:
+- Auto-generated UUID
+- Email address
+- 6-digit recovery code
+- Expiration timestamp (15 minutes)
+- Used flag
 
 ### Encryption Flow
 
