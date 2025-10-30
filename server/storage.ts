@@ -36,6 +36,7 @@ export class MemStorage implements IStorage {
   async createPeer(insertPeer: InsertPeer): Promise<Peer> {
     const peer: Peer = {
       ...insertPeer,
+      status: insertPeer.status || 'offline',
       lastSeen: new Date(),
       createdAt: new Date(),
     };
@@ -75,6 +76,8 @@ export class MemStorage implements IStorage {
     const message: Message = {
       ...insertMessage,
       id,
+      encrypted: insertMessage.encrypted !== undefined ? insertMessage.encrypted : true,
+      status: insertMessage.status || 'sent',
       timestamp: new Date(),
     };
     this.messages.set(id, message);
