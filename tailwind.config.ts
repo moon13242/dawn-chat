@@ -16,13 +16,6 @@ export default {
         foreground: "hsl(var(--foreground) / <alpha-value>)",
         border: "hsl(var(--border) / <alpha-value>)",
         input: "hsl(var(--input) / <alpha-value>)",
-        cyber: {
-          green: "#00ff41",
-          "green-glow": "#00ff4180",
-          dark: "#0a0a0a",
-          darker: "#050505",
-          grid: "#1a1a1a",
-        },
         card: {
           DEFAULT: "hsl(var(--card) / <alpha-value>)",
           foreground: "hsl(var(--card-foreground) / <alpha-value>)",

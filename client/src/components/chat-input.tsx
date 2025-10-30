@@ -91,7 +91,7 @@ export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt 
   };
 
   return (
-    <div className="p-4 border-t border-cyber-green/20 bg-black/40 backdrop-blur-sm">
+    <div className="p-4 border-t border-border bg-card">
       <div className="max-w-4xl mx-auto flex items-end gap-3">
         <div className="flex-1 relative">
           <textarea
@@ -101,9 +101,9 @@ export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt 
             onKeyDown={handleKeyDown}
             onInput={handleInput}
             placeholder="Type an encrypted message..."
-            className="w-full px-4 py-3 bg-cyber-dark border border-cyber-green/30 rounded-lg 
-                     text-foreground placeholder:text-cyber-green/30 
-                     focus:outline-none focus:ring-2 focus:ring-cyber-green/50
+            className="w-full px-4 py-3 bg-background border border-input rounded-lg 
+                     text-foreground placeholder:text-muted-foreground 
+                     focus:outline-none focus:ring-2 focus:ring-ring
                      resize-none max-h-32 font-sans"
             rows={1}
             data-testid="input-message"
@@ -112,8 +112,6 @@ export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt 
         <Button
           onClick={handleSubmit}
           disabled={!message.trim() || sendMessageMutation.isPending}
-          className="bg-cyber-green/10 text-cyber-green border border-cyber-green/30 
-                   hover:bg-cyber-green/20 disabled:opacity-50 disabled:cursor-not-allowed"
           size="icon"
           data-testid="button-send"
         >

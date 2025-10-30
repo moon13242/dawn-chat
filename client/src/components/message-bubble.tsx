@@ -25,14 +25,14 @@ export function MessageBubble({ message, decryptedContent, isOwn, showTimestamp 
         className={cn(
           "max-w-lg px-4 py-3 rounded-2xl relative group",
           isOwn
-            ? "bg-cyber-green/10 border border-cyber-green/30 text-foreground"
-            : "bg-black/60 border border-cyber-green/10 text-foreground"
+            ? "bg-primary/10 border border-primary/30 text-foreground"
+            : "bg-muted border border-border text-foreground"
         )}
       >
         <p className="text-sm break-words">{displayContent}</p>
         
         {message.encrypted && (
-          <Lock className="absolute -top-1 -right-1 w-3 h-3 text-cyber-green opacity-50" />
+          <Lock className="absolute -top-1 -right-1 w-3 h-3 text-primary opacity-50" />
         )}
       </div>
 
@@ -41,11 +41,11 @@ export function MessageBubble({ message, decryptedContent, isOwn, showTimestamp 
           "flex items-center gap-1.5 mt-1 px-2",
           isOwn ? "flex-row-reverse" : "flex-row"
         )}>
-          <span className="text-xs text-cyber-green/40 font-mono">
+          <span className="text-xs text-muted-foreground font-mono">
             {message.timestamp ? format(new Date(message.timestamp), 'HH:mm') : 'now'}
           </span>
           {isOwn && (
-            <div className="text-cyber-green/60">
+            <div className="text-primary/60">
               {message.status === 'delivered' ? (
                 <CheckCheck className="w-3 h-3" />
               ) : (

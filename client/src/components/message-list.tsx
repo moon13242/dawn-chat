@@ -55,11 +55,11 @@ export function MessageList({ messages, currentPeerId, myPeerId, decrypt }: Mess
     return (
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="text-center space-y-3">
-          <MessageSquare className="w-12 h-12 text-cyber-green/30 mx-auto" />
-          <p className="text-cyber-green/60 font-mono text-sm">
+          <MessageSquare className="w-12 h-12 text-muted-foreground/40 mx-auto" />
+          <p className="text-muted-foreground text-sm">
             No messages yet
           </p>
-          <p className="text-cyber-green/40 text-xs">
+          <p className="text-muted-foreground/60 text-xs">
             Start the conversation with end-to-end encryption
           </p>
         </div>

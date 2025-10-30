@@ -15,18 +15,19 @@ interface PeerDiscoveryProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   myPeerId: string;
+  myName: string;
   myPublicKey: string;
   addPeerKey: (peerId: string, publicKey: string) => Promise<void>;
 }
 
-export function PeerDiscovery({ open, onOpenChange, myPeerId, myPublicKey, addPeerKey }: PeerDiscoveryProps) {
+export function PeerDiscovery({ open, onOpenChange, myPeerId, myName, myPublicKey, addPeerKey }: PeerDiscoveryProps) {
   const [copied, setCopied] = useState(false);
   const [peerCode, setPeerCode] = useState("");
   const { toast } = useToast();
 
   const myPeerData: PeerConnectionData = {
     id: myPeerId,
-    name: "My BlackBox",
+    name: myName,
     publicKey: myPublicKey,
   };
 
@@ -90,21 +91,20 @@ export function PeerDiscovery({ open, onOpenChange, myPeerId, myPublicKey, addPe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-cyber-dark border-cyber-green/30 text-foreground max-w-md">
+      <DialogContent className="bg-popover border-popover-border text-popover-foreground max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-cyber-green font-mono text-xl">
+          <DialogTitle className="text-foreground text-xl">
             Peer Connection
           </DialogTitle>
-          <DialogDescription className="text-cyber-green/60">
+          <DialogDescription className="text-muted-foreground">
             Share your QR code or add a peer manually
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="share" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 bg-black/40">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger 
               value="share" 
-              className="data-[state=active]:bg-cyber-green/10 data-[state=active]:text-cyber-green"
               data-testid="tab-share"
             >
               <Scan className="w-4 h-4 mr-2" />
@@ -112,7 +112,6 @@ export function PeerDiscovery({ open, onOpenChange, myPeerId, myPublicKey, addPe
             </TabsTrigger>
             <TabsTrigger 
               value="add"
-              className="data-[state=active]:bg-cyber-green/10 data-[state=active]:text-cyber-green"
               data-testid="tab-add"
             >
               <UserPlus className="w-4 h-4 mr-2" />
@@ -132,21 +131,20 @@ export function PeerDiscovery({ open, onOpenChange, myPeerId, myPublicKey, addPe
             </div>
             
             <div className="space-y-2">
-              <Label className="text-cyber-green/80 text-xs font-mono">
+              <Label className="text-muted-foreground text-xs">
                 Connection Code
               </Label>
               <div className="flex gap-2">
                 <Input
                   value={connectionString}
                   readOnly
-                  className="bg-black/60 border-cyber-green/30 text-cyber-green/60 font-mono text-xs"
+                  className="font-mono text-xs"
                   data-testid="input-connection-code"
                 />
                 <Button
                   onClick={handleCopy}
                   variant="outline"
                   size="icon"
-                  className="border-cyber-green/30 text-cyber-green hover:bg-cyber-green/10"
                   data-testid="button-copy-code"
                 >
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -157,14 +155,14 @@ export function PeerDiscovery({ open, onOpenChange, myPeerId, myPublicKey, addPe
 
           <TabsContent value="add" className="space-y-4 mt-4">
             <div className="space-y-3">
-              <Label className="text-cyber-green/80 font-mono">
+              <Label>
                 Peer Connection Code
               </Label>
               <Input
                 placeholder="Paste connection code here..."
                 value={peerCode}
                 onChange={(e) => setPeerCode(e.target.value)}
-                className="bg-black/60 border-cyber-green/30 text-foreground font-mono"
+                className="font-mono"
                 data-testid="input-peer-code"
               />
             </div>
@@ -172,14 +170,13 @@ export function PeerDiscovery({ open, onOpenChange, myPeerId, myPublicKey, addPe
             <Button
               onClick={handleAddPeer}
               disabled={!peerCode.trim() || addPeer.isPending}
-              className="w-full bg-cyber-green/10 text-cyber-green border border-cyber-green/30 
-                       hover:bg-cyber-green/20 font-mono"
+              className="w-full"
               data-testid="button-add-peer-submit"
             >
               {addPeer.isPending ? "Adding..." : "Add Peer"}
             </Button>
 
-            <p className="text-xs text-cyber-green/40 text-center">
+            <p className="text-xs text-muted-foreground text-center">
               Scan the QR code or paste the connection code from your peer
             </p>
           </TabsContent>

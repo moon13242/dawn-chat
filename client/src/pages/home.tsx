@@ -14,6 +14,10 @@ import type { Peer } from "@shared/schema";
 export default function Home() {
   const [selectedPeer, setSelectedPeer] = useState<string | null>(null);
   const [showDiscovery, setShowDiscovery] = useState(false);
+  const [myName, setMyName] = useState(() => {
+    return localStorage.getItem('cypherChat_myName') || "";
+  });
+  const [showNameSetup, setShowNameSetup] = useState(!myName);
   const [myPeerId] = useState(() => {
     const stored = localStorage.getItem('cypherChat_peerId');
     if (stored) return stored;
@@ -33,11 +37,11 @@ export default function Home() {
   // Register self as a peer when keys are ready
   const registerSelf = useMutation({
     mutationFn: async () => {
-      if (!publicKey) return;
+      if (!publicKey || !myName) return;
       
       return apiRequest('POST', '/api/peers', {
         id: myPeerId,
-        name: "My BlackBox",
+        name: myName,
         publicKey: publicKey,
         status: 'online',
       });
@@ -60,43 +64,79 @@ export default function Home() {
   }, [peers, myPeerId, isReady]);
 
   useEffect(() => {
-    if (publicKey && !peers.find(p => p.id === myPeerId)) {
+    if (publicKey && myName && !peers.find(p => p.id === myPeerId)) {
       registerSelf.mutate();
     }
-  }, [publicKey, myPeerId, peers]);
+  }, [publicKey, myPeerId, myName, peers]);
+
+  const handleNameSetup = (name: string) => {
+    setMyName(name);
+    localStorage.setItem('cypherChat_myName', name);
+    setShowNameSetup(false);
+  };
+
+  if (showNameSetup) {
+    return (
+      <div className="flex h-screen bg-background items-center justify-center p-8">
+        <div className="max-w-md w-full space-y-6 bg-card p-8 rounded-lg border border-border">
+          <div className="space-y-2 text-center">
+            <Shield className="w-16 h-16 text-primary mx-auto" />
+            <h1 className="text-2xl font-bold">Welcome to CypherChat</h1>
+            <p className="text-muted-foreground text-sm">
+              Choose a display name for your DAWN Black Box node
+            </p>
+          </div>
+          <div className="space-y-4">
+            <input
+              type="text"
+              placeholder="Enter your name"
+              className="w-full px-4 py-3 bg-background border border-input rounded-lg focus:ring-2 focus:ring-ring focus:outline-none"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.currentTarget.value.trim()) {
+                  handleNameSetup(e.currentTarget.value.trim());
+                }
+              }}
+              autoFocus
+              data-testid="input-user-name"
+            />
+            <Button
+              onClick={(e) => {
+                const input = e.currentTarget.previousElementSibling as HTMLInputElement;
+                if (input.value.trim()) {
+                  handleNameSetup(input.value.trim());
+                }
+              }}
+              className="w-full"
+              data-testid="button-save-name"
+            >
+              Continue
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const connectedPeers = peers.filter(p => p.status === 'online');
   const selectedPeerData = peers.find(p => p.id === selectedPeer);
 
   return (
-    <div className="flex h-screen bg-cyber-dark overflow-hidden relative">
-      {/* Grid pattern background */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none" 
-           style={{
-             backgroundImage: `
-               linear-gradient(rgba(0, 255, 65, 0.1) 1px, transparent 1px),
-               linear-gradient(90deg, rgba(0, 255, 65, 0.1) 1px, transparent 1px)
-             `,
-             backgroundSize: '20px 20px'
-           }} 
-      />
-
+    <div className="flex h-screen bg-background overflow-hidden">
       {/* Sidebar */}
-      <div className="w-80 bg-black/40 backdrop-blur-sm border-r border-cyber-green/20 flex flex-col relative z-10">
+      <div className="w-80 bg-sidebar border-r border-sidebar-border flex flex-col">
         {/* Header */}
-        <div className="p-4 border-b border-cyber-green/20">
+        <div className="p-4 border-b border-sidebar-border">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Shield className="w-6 h-6 text-cyber-green" />
-              <h1 className="text-xl font-bold text-cyber-green font-mono tracking-wider">
-                CYPHERCHA<span className="animate-pulse">T</span>
+              <Shield className="w-6 h-6 text-primary" />
+              <h1 className="text-xl font-bold text-sidebar-foreground">
+                CypherChat
               </h1>
             </div>
             <Button
               size="icon"
               variant="ghost"
               onClick={() => setShowDiscovery(true)}
-              className="text-cyber-green hover:bg-cyber-green/10 border border-cyber-green/30"
               data-testid="button-add-peer"
             >
               <Plus className="w-5 h-5" />
@@ -115,7 +155,7 @@ export default function Home() {
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col relative z-10">
+      <div className="flex-1 flex flex-col">
         <ChatWindow 
           peer={selectedPeerData} 
           myPeerId={myPeerId}
@@ -132,6 +172,7 @@ export default function Home() {
         open={showDiscovery}
         onOpenChange={setShowDiscovery}
         myPeerId={myPeerId}
+        myName={myName}
         myPublicKey={publicKey || ""}
         addPeerKey={addPeerKey}
       />
