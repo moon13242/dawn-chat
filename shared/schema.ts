@@ -14,7 +14,7 @@ export const users = pgTable("users", {
 
 export const peers = pgTable("peers", {
   id: varchar("id").primaryKey(),
-  name: text("name").notNull(),
+  name: text("name").notNull().unique(),
   publicKey: text("public_key").notNull(),
   status: text("status").notNull().default("offline"),
   lastSeen: timestamp("last_seen").defaultNow(),

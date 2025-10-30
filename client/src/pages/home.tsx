@@ -74,13 +74,13 @@ export default function Home() {
     };
     
     reloadPeerKeys();
-  }, [peers, myPeerId, isReady]);
+  }, [isReady, myPeerId, addPeerKey]);
 
   useEffect(() => {
     if (publicKey && myName && !peers.find(p => p.id === myPeerId)) {
       registerSelf.mutate();
     }
-  }, [publicKey, myPeerId, myName, peers]);
+  }, [publicKey, myPeerId, myName]);
 
   const handleAccountComplete = (name: string, email?: string) => {
     setMyName(name);
