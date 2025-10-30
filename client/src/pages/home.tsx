@@ -7,11 +7,13 @@ import { ConnectionStatus } from "@/components/connection-status";
 import { AccountSetup } from "@/components/account-setup";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { useEncryption } from "@/hooks/use-encryption";
-import { Shield, Plus, Settings, Download, Mail } from "lucide-react";
+import { Shield, Plus, Settings, Download, Mail, User, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import type { Peer } from "@shared/schema";
 import { exportIdentity, type IdentityExport } from "@/lib/crypto";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +26,7 @@ import {
 export default function Home() {
   const [selectedPeer, setSelectedPeer] = useState<string | null>(null);
   const [showDiscovery, setShowDiscovery] = useState(false);
+  const [copiedPeerId, setCopiedPeerId] = useState(false);
   const [myName, setMyName] = useState(() => {
     return localStorage.getItem('cypherChat_myName') || "";
   });
@@ -38,6 +41,7 @@ export default function Home() {
     localStorage.setItem('cypherChat_peerId', newId);
     return newId;
   });
+  const { toast } = useToast();
 
   const { publicKey, privateKey, addPeerKey, encrypt, decrypt, isReady, setKeys } = useEncryption();
 
@@ -147,6 +151,16 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
+  const handleCopyPeerId = async () => {
+    await navigator.clipboard.writeText(myPeerId);
+    setCopiedPeerId(true);
+    setTimeout(() => setCopiedPeerId(false), 2000);
+    toast({
+      title: "Peer ID copied",
+      description: "Your peer ID has been copied to clipboard",
+    });
+  };
+
   if (showAccountSetup) {
     return (
       <AccountSetup
@@ -210,6 +224,44 @@ export default function Home() {
               </DropdownMenu>
             </div>
           </div>
+
+          {/* User Profile */}
+          <div className="mb-3 p-3 bg-sidebar-accent/50 rounded-lg border border-sidebar-border">
+            <div className="flex items-center gap-3">
+              <Avatar className="h-10 w-10 border border-sidebar-border">
+                <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                  {myName.substring(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <User className="w-3 h-3 text-muted-foreground" />
+                  <p className="text-sm font-semibold text-sidebar-foreground truncate" data-testid="text-username">
+                    {myName}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <p className="text-xs text-muted-foreground font-mono truncate flex-1" data-testid="text-peer-id">
+                    {myPeerId}
+                  </p>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={handleCopyPeerId}
+                    className="h-6 w-6"
+                    data-testid="button-copy-peer-id"
+                  >
+                    {copiedPeerId ? (
+                      <Check className="w-3 h-3 text-primary" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <ConnectionStatus connectedCount={connectedPeers.length} />
         </div>
 
