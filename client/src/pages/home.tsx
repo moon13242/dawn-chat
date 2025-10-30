@@ -43,7 +43,7 @@ export default function Home() {
   });
   const { toast } = useToast();
 
-  const { publicKey, privateKey, addPeerKey, encrypt, decrypt, isReady, setKeys } = useEncryption();
+  const { publicKey, privateKey, addPeerKey, encrypt, decrypt, hasKeyForPeer, isReady, setKeys } = useEncryption();
 
   const { data: peers = [] } = useQuery<Peer[]>({
     queryKey: ['/api/peers'],
@@ -55,9 +55,15 @@ export default function Home() {
       if (!selectedPeer) return undefined;
       const response = await fetch(`/api/peers/${selectedPeer}`);
       if (!response.ok) return undefined;
-      return response.json();
+      const peer = await response.json();
+      
+      if (peer && peer.publicKey && peer.id !== myPeerId) {
+        await addPeerKey(peer.id, peer.publicKey);
+      }
+      
+      return peer;
     },
-    enabled: !!selectedPeer,
+    enabled: !!selectedPeer && isReady,
   });
 
   const { isConnected, sendMessage } = useWebSocket(myPeerId);
@@ -281,6 +287,7 @@ export default function Home() {
           isConnected={isConnected}
           encrypt={encrypt}
           decrypt={decrypt}
+          hasKeyForPeer={hasKeyForPeer}
           onOpenDiscovery={() => setShowDiscovery(true)}
         />
       </div>

@@ -131,6 +131,11 @@ export function useEncryption() {
     }
   }, []);
 
+  const hasKeyForPeer = useCallback((peerId: string): boolean => {
+    if (!keyStore) return false;
+    return keyStore.sharedKeys.has(peerId);
+  }, [keyStore]);
+
   return {
     publicKey: keyStore?.publicKey,
     privateKey: keyStore?.privateKey,
@@ -138,6 +143,7 @@ export function useEncryption() {
     encrypt,
     decrypt,
     setKeys,
+    hasKeyForPeer,
     isReady: !!keyStore,
   };
 }

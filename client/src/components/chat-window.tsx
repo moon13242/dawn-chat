@@ -14,10 +14,11 @@ interface ChatWindowProps {
   isConnected: boolean;
   encrypt: (peerId: string, message: string) => Promise<{ ciphertext: string; iv: string }>;
   decrypt: (peerId: string, ciphertext: string, iv: string) => Promise<string>;
+  hasKeyForPeer: (peerId: string) => boolean;
   onOpenDiscovery: () => void;
 }
 
-export function ChatWindow({ peer, myPeerId, sendMessage, isConnected, encrypt, decrypt, onOpenDiscovery }: ChatWindowProps) {
+export function ChatWindow({ peer, myPeerId, sendMessage, isConnected, encrypt, decrypt, hasKeyForPeer, onOpenDiscovery }: ChatWindowProps) {
   const { data: messages = [] } = useQuery<Message[]>({
     queryKey: ['/api/messages', peer?.id],
     enabled: !!peer,
@@ -94,6 +95,7 @@ export function ChatWindow({ peer, myPeerId, sendMessage, isConnected, encrypt, 
         sendMessage={sendMessage}
         isConnected={isConnected}
         encrypt={encrypt}
+        hasKey={hasKeyForPeer(peer.id)}
       />
     </div>
   );

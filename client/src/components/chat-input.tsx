@@ -11,9 +11,10 @@ interface ChatInputProps {
   sendMessage: (message: any) => boolean;
   isConnected: boolean;
   encrypt: (peerId: string, message: string) => Promise<{ ciphertext: string; iv: string }>;
+  hasKey: boolean;
 }
 
-export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt }: ChatInputProps) {
+export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt, hasKey }: ChatInputProps) {
   const [message, setMessage] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
@@ -61,10 +62,13 @@ export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt 
         textareaRef.current.style.height = 'auto';
       }
     },
-    onError: () => {
+    onError: (error: any) => {
+      const isEncryptionError = error?.message?.includes('No shared key');
       toast({
         title: "Failed to send message",
-        description: "Please check your connection and try again",
+        description: isEncryptionError 
+          ? "Establishing secure connection. Please wait a moment and try again."
+          : "Please check your connection and try again",
         variant: "destructive",
       });
     },
@@ -72,7 +76,7 @@ export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt 
 
   const handleSubmit = () => {
     const trimmed = message.trim();
-    if (!trimmed || sendMessageMutation.isPending) return;
+    if (!trimmed || sendMessageMutation.isPending || !hasKey) return;
     sendMessageMutation.mutate(trimmed);
   };
 
@@ -100,18 +104,19 @@ export function ChatInput({ peerId, myPeerId, sendMessage, isConnected, encrypt 
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={handleKeyDown}
             onInput={handleInput}
-            placeholder="Type an encrypted message..."
+            placeholder={hasKey ? "Type an encrypted message..." : "Establishing encryption..."}
+            disabled={!hasKey}
             className="w-full px-4 py-3 bg-background border border-input rounded-lg 
                      text-foreground placeholder:text-muted-foreground 
                      focus:outline-none focus:ring-2 focus:ring-ring
-                     resize-none max-h-32 font-sans"
+                     resize-none max-h-32 font-sans disabled:opacity-50 disabled:cursor-not-allowed"
             rows={1}
             data-testid="input-message"
           />
         </div>
         <Button
           onClick={handleSubmit}
-          disabled={!message.trim() || sendMessageMutation.isPending}
+          disabled={!message.trim() || sendMessageMutation.isPending || !hasKey}
           size="icon"
           data-testid="button-send"
         >
