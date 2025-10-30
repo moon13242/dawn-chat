@@ -94,8 +94,7 @@ Complete control over your identity, keys, and data. Export/import across device
 
 ## 📖 Documentation
 
-- [DAWN Deployment Guide](./DAWN_DEPLOYMENT.md) - Detailed setup instructions
-- [Technical Architecture](./replit.md) - System design and implementation
+- [DAWN Deployment Guide](./DAWN_DEPLOYMENT.md) - Detailed setup instructions and Black Box deployment
 
 ## 🔧 Development
 
