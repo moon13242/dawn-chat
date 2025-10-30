@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { generateKeyPair, deriveSharedKey, encryptMessage, decryptMessage } from "@/lib/crypto";
 
 interface KeyStore {
@@ -51,15 +51,17 @@ export function useEncryption() {
     initKeys();
   }, []);
 
-  const addPeerKey = async (peerId: string, peerPublicKey: string) => {
+  const addPeerKey = useCallback(async (peerId: string, peerPublicKey: string) => {
     if (!keyStore) return;
+
+    const existingKey = keyStore.sharedKeys.get(peerId);
+    if (existingKey) return;
 
     try {
       const sharedKey = await deriveSharedKey(keyStore.privateKey, peerPublicKey);
       const newSharedKeys = new Map(keyStore.sharedKeys);
       newSharedKeys.set(peerId, sharedKey);
       
-      // Persist peer public key for future key derivation
       const sharedKeysData = localStorage.getItem('cypherChat_sharedKeys');
       const savedPeers = sharedKeysData ? JSON.parse(sharedKeysData) : {};
       savedPeers[peerId] = peerPublicKey;
@@ -72,18 +74,18 @@ export function useEncryption() {
     } catch (error) {
       console.error('Failed to derive shared key:', error);
     }
-  };
+  }, [keyStore]);
 
-  const encrypt = async (peerId: string, message: string) => {
+  const encrypt = useCallback(async (peerId: string, message: string) => {
     if (!keyStore) throw new Error('Keys not initialized');
     
     const sharedKey = keyStore.sharedKeys.get(peerId);
     if (!sharedKey) throw new Error('No shared key for peer');
 
     return await encryptMessage(message, sharedKey);
-  };
+  }, [keyStore]);
 
-  const decrypt = async (peerId: string, ciphertext: string, iv: string) => {
+  const decrypt = useCallback(async (peerId: string, ciphertext: string, iv: string) => {
     if (!keyStore) {
       console.error('Decrypt failed: Keys not initialized');
       throw new Error('Keys not initialized');
@@ -97,9 +99,9 @@ export function useEncryption() {
     }
 
     return await decryptMessage(ciphertext, iv, sharedKey);
-  };
+  }, [keyStore]);
 
-  const setKeys = async (newPublicKey: string, newPrivateKey: string, sharedKeys?: Record<string, string>) => {
+  const setKeys = useCallback(async (newPublicKey: string, newPrivateKey: string, sharedKeys?: Record<string, string>) => {
     const sharedKeyMap = new Map<string, CryptoKey>();
     
     if (sharedKeys) {
@@ -127,7 +129,7 @@ export function useEncryption() {
     if (sharedKeys) {
       localStorage.setItem('cypherChat_sharedKeys', JSON.stringify(sharedKeys));
     }
-  };
+  }, []);
 
   return {
     publicKey: keyStore?.publicKey,

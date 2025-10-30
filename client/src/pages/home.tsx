@@ -85,7 +85,7 @@ export default function Home() {
     };
     
     reloadPeerKeys();
-  }, [peers, isReady, myPeerId, addPeerKey]);
+  }, [peers, isReady, myPeerId]);
 
   // Separate effect for self-registration (runs only once when conditions are met)
   useEffect(() => {
