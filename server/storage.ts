@@ -34,6 +34,23 @@ export class MemStorage implements IStorage {
   }
 
   async createPeer(insertPeer: InsertPeer): Promise<Peer> {
+    // Check if peer already exists
+    const existingPeer = this.peers.get(insertPeer.id);
+    
+    if (existingPeer) {
+      // Update existing peer but preserve their current status
+      const updatedPeer: Peer = {
+        ...existingPeer,
+        name: insertPeer.name,
+        publicKey: insertPeer.publicKey,
+        // Preserve existing status (online/offline) instead of overwriting
+        lastSeen: new Date(),
+      };
+      this.peers.set(insertPeer.id, updatedPeer);
+      return updatedPeer;
+    }
+    
+    // Create new peer
     const peer: Peer = {
       ...insertPeer,
       status: insertPeer.status || 'offline',
