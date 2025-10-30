@@ -12,13 +12,26 @@ export function useEncryption() {
 
   useEffect(() => {
     const initKeys = async () => {
-      const stored = localStorage.getItem('cypherChat_keys');
+      // Migrate old cypherChat_ keys to dawnChat_
+      const oldKeys = localStorage.getItem('cypherChat_keys');
+      if (oldKeys && !localStorage.getItem('dawnChat_keys')) {
+        localStorage.setItem('dawnChat_keys', oldKeys);
+        localStorage.removeItem('cypherChat_keys');
+      }
+      
+      const oldSharedKeys = localStorage.getItem('cypherChat_sharedKeys');
+      if (oldSharedKeys && !localStorage.getItem('dawnChat_sharedKeys')) {
+        localStorage.setItem('dawnChat_sharedKeys', oldSharedKeys);
+        localStorage.removeItem('cypherChat_sharedKeys');
+      }
+      
+      const stored = localStorage.getItem('dawnChat_keys');
       
       if (stored) {
         const { publicKey, privateKey } = JSON.parse(stored);
         
         // Load shared keys from localStorage
-        const sharedKeysData = localStorage.getItem('cypherChat_sharedKeys');
+        const sharedKeysData = localStorage.getItem('dawnChat_sharedKeys');
         const sharedKeys = new Map<string, CryptoKey>();
         
         if (sharedKeysData) {
@@ -40,7 +53,7 @@ export function useEncryption() {
         });
       } else {
         const keys = await generateKeyPair();
-        localStorage.setItem('cypherChat_keys', JSON.stringify(keys));
+        localStorage.setItem('dawnChat_keys', JSON.stringify(keys));
         setKeyStore({
           ...keys,
           sharedKeys: new Map(),
@@ -62,10 +75,10 @@ export function useEncryption() {
       const newSharedKeys = new Map(keyStore.sharedKeys);
       newSharedKeys.set(peerId, sharedKey);
       
-      const sharedKeysData = localStorage.getItem('cypherChat_sharedKeys');
+      const sharedKeysData = localStorage.getItem('dawnChat_sharedKeys');
       const savedPeers = sharedKeysData ? JSON.parse(sharedKeysData) : {};
       savedPeers[peerId] = peerPublicKey;
-      localStorage.setItem('cypherChat_sharedKeys', JSON.stringify(savedPeers));
+      localStorage.setItem('dawnChat_sharedKeys', JSON.stringify(savedPeers));
       
       setKeyStore({
         ...keyStore,
@@ -121,13 +134,13 @@ export function useEncryption() {
       sharedKeys: sharedKeyMap,
     });
 
-    localStorage.setItem('cypherChat_keys', JSON.stringify({
+    localStorage.setItem('dawnChat_keys', JSON.stringify({
       publicKey: newPublicKey,
       privateKey: newPrivateKey,
     }));
 
     if (sharedKeys) {
-      localStorage.setItem('cypherChat_sharedKeys', JSON.stringify(sharedKeys));
+      localStorage.setItem('dawnChat_sharedKeys', JSON.stringify(sharedKeys));
     }
   }, []);
 

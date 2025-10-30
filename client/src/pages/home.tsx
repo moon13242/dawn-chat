@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { PeerSearch } from "@/components/peer-search";
 import { ChatWindow } from "@/components/chat-window";
@@ -28,17 +28,35 @@ export default function Home() {
   const [showDiscovery, setShowDiscovery] = useState(false);
   const [copiedPeerId, setCopiedPeerId] = useState(false);
   const [myName, setMyName] = useState(() => {
-    return localStorage.getItem('cypherChat_myName') || "";
+    // Migrate old cypherChat_ data to dawnChat_
+    const oldName = localStorage.getItem('cypherChat_myName');
+    if (oldName && !localStorage.getItem('dawnChat_myName')) {
+      localStorage.setItem('dawnChat_myName', oldName);
+      localStorage.removeItem('cypherChat_myName');
+    }
+    return localStorage.getItem('dawnChat_myName') || "";
   });
   const [myEmail, setMyEmail] = useState(() => {
-    return localStorage.getItem('cypherChat_email') || "";
+    const oldEmail = localStorage.getItem('cypherChat_email');
+    if (oldEmail && !localStorage.getItem('dawnChat_email')) {
+      localStorage.setItem('dawnChat_email', oldEmail);
+      localStorage.removeItem('cypherChat_email');
+    }
+    return localStorage.getItem('dawnChat_email') || "";
   });
   const [showAccountSetup, setShowAccountSetup] = useState(!myName);
   const [myPeerId, setMyPeerId] = useState(() => {
-    const stored = localStorage.getItem('cypherChat_peerId');
+    // Migrate old peerId
+    const oldPeerId = localStorage.getItem('cypherChat_peerId');
+    if (oldPeerId && !localStorage.getItem('dawnChat_peerId')) {
+      localStorage.setItem('dawnChat_peerId', oldPeerId);
+      localStorage.removeItem('cypherChat_peerId');
+    }
+    
+    const stored = localStorage.getItem('dawnChat_peerId');
     if (stored) return stored;
     const newId = "peer-" + crypto.randomUUID();
-    localStorage.setItem('cypherChat_peerId', newId);
+    localStorage.setItem('dawnChat_peerId', newId);
     return newId;
   });
   const { toast } = useToast();
@@ -66,7 +84,15 @@ export default function Home() {
     enabled: !!selectedPeer && isReady,
   });
 
-  const { isConnected, sendMessage } = useWebSocket(myPeerId);
+  // Handle new messages by auto-selecting the sender's chat
+  const handleNewMessage = useCallback((senderId: string) => {
+    // Only auto-select if no chat is currently selected
+    if (!selectedPeer) {
+      setSelectedPeer(senderId);
+    }
+  }, [selectedPeer]);
+
+  const { isConnected, sendMessage } = useWebSocket(myPeerId, handleNewMessage);
 
   // Register self as a peer when keys are ready
   const registerSelf = useMutation({
@@ -109,24 +135,24 @@ export default function Home() {
 
   const handleAccountComplete = (name: string, email?: string) => {
     setMyName(name);
-    localStorage.setItem('cypherChat_myName', name);
+    localStorage.setItem('dawnChat_myName', name);
     if (email) {
       setMyEmail(email);
-      localStorage.setItem('cypherChat_email', email);
+      localStorage.setItem('dawnChat_email', email);
     }
     setShowAccountSetup(false);
   };
 
   const handleIdentityImport = async (identity: IdentityExport) => {
     setMyPeerId(identity.peerId);
-    localStorage.setItem('cypherChat_peerId', identity.peerId);
+    localStorage.setItem('dawnChat_peerId', identity.peerId);
     
     setMyName(identity.name);
-    localStorage.setItem('cypherChat_myName', identity.name);
+    localStorage.setItem('dawnChat_myName', identity.name);
     
     if (identity.email) {
       setMyEmail(identity.email);
-      localStorage.setItem('cypherChat_email', identity.email);
+      localStorage.setItem('dawnChat_email', identity.email);
     }
     
     await setKeys(identity.publicKey, identity.privateKey, identity.sharedKeys);
@@ -136,7 +162,7 @@ export default function Home() {
   const handleExportIdentity = () => {
     if (!publicKey || !privateKey) return;
     
-    const sharedKeysData = localStorage.getItem('cypherChat_sharedKeys');
+    const sharedKeysData = localStorage.getItem('dawnChat_sharedKeys');
     const sharedKeys = sharedKeysData ? JSON.parse(sharedKeysData) : undefined;
     
     const exportData = exportIdentity(
@@ -152,7 +178,7 @@ export default function Home() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `cypherchat-identity-${myName}.json`;
+    a.download = `dawn-chat-identity-${myName}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -168,7 +194,7 @@ export default function Home() {
   };
 
   const handleCopyShareInfo = async () => {
-    const shareText = `Connect with me on CypherChat!\n\nUsername: ${myName}\nPeer ID: ${myPeerId}`;
+    const shareText = `Connect with me on Dawn Chat!\n\nUsername: ${myName}\nPeer ID: ${myPeerId}`;
     await navigator.clipboard.writeText(shareText);
     toast({
       title: "Connection info copied",
@@ -200,7 +226,7 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <Shield className="w-6 h-6 text-primary" />
               <h1 className="text-xl font-bold text-sidebar-foreground">
-                CypherChat
+                Dawn Chat
               </h1>
             </div>
             <div className="flex items-center gap-2">

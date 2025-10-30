@@ -144,7 +144,7 @@ export function AccountSetup({ onComplete, onImport, myPeerId, publicKey, privat
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
           <Shield className="w-16 h-16 text-primary mx-auto mb-4" />
-          <CardTitle className="text-2xl">Welcome to CypherChat</CardTitle>
+          <CardTitle className="text-2xl">Welcome to Dawn Chat</CardTitle>
           <CardDescription>
             Secure peer-to-peer messaging on DAWN Black Box
           </CardDescription>

@@ -52,9 +52,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Send to recipient if online (keep encrypted)
           const recipientWs = clients.get(message.receiverId);
           if (recipientWs && recipientWs.readyState === WebSocket.OPEN) {
+            // Get sender info to include in message
+            const sender = await storage.getPeer(message.senderId);
+            
             recipientWs.send(JSON.stringify({
               type: 'chat_message',
               message: savedMessage,
+              sender: sender, // Include sender info for auto-adding
             }));
             
             // Update status to delivered
