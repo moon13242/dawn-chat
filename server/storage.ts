@@ -6,7 +6,7 @@ import {
   users, peers, messages, recoveryCodes
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, or, and } from "drizzle-orm";
+import { eq, or, and, ilike } from "drizzle-orm";
 
 export interface IStorage {
   // User management
@@ -77,10 +77,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async searchPeersByName(query: string): Promise<Peer[]> {
+    const searchPattern = `%${query}%`;
     return await db
       .select()
       .from(peers)
-      .where(eq(peers.name, query));
+      .where(
+        or(
+          ilike(peers.name, searchPattern),
+          ilike(peers.id, searchPattern)
+        )
+      );
   }
 
   async createPeer(insertPeer: InsertPeer): Promise<Peer> {

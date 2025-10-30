@@ -69,6 +69,7 @@
   --destructive-foreground: 32 40% 98%;
 
   --input: 30 20% 75%;
+  --input-foreground: 25 35% 12%;
   --ring: 18 85% 60%;
   --chart-1: 18 85% 58%;
   --chart-2: 30 75% 55%;
@@ -187,6 +188,7 @@
   --destructive-foreground: 25 30% 98%;
 
   --input: 25 15% 32%;
+  --input-foreground: 35 15% 95%;
   --ring: 18 80% 58%;
   --chart-1: 18 80% 58%;
   --chart-2: 30 70% 60%;
@@ -241,6 +243,17 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
+  }
+
+  input,
+  textarea,
+  [contenteditable] {
+    color: hsl(var(--input-foreground));
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: hsl(var(--muted-foreground));
   }
 }
 

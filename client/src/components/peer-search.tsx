@@ -32,7 +32,7 @@ export function PeerSearch({ selectedPeerId, onSelectPeer }: PeerSearchProps) {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search username..."
+            placeholder="Search username or peer ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -46,7 +46,7 @@ export function PeerSearch({ selectedPeerId, onSelectPeer }: PeerSearchProps) {
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center mt-16">
             <Search className="w-12 h-12 text-muted-foreground/40 mb-3" />
             <p className="text-muted-foreground text-sm mb-1">Search for a peer</p>
-            <p className="text-muted-foreground/60 text-xs">Enter a username to find peers</p>
+            <p className="text-muted-foreground/60 text-xs">Enter a username or peer ID</p>
           </div>
         ) : isLoading ? (
           <div className="flex items-center justify-center p-6">
@@ -58,7 +58,7 @@ export function PeerSearch({ selectedPeerId, onSelectPeer }: PeerSearchProps) {
           <div className="flex flex-col items-center justify-center p-6 text-center mt-8">
             <Users className="w-12 h-12 text-muted-foreground/40 mb-3" />
             <p className="text-muted-foreground text-sm mb-1">No peers found</p>
-            <p className="text-muted-foreground/60 text-xs">Try a different username</p>
+            <p className="text-muted-foreground/60 text-xs">Try a different username or peer ID</p>
           </div>
         ) : (
           <div className="p-2 space-y-1">
