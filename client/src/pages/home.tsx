@@ -72,7 +72,7 @@ export default function Home() {
     },
   });
 
-  // Re-derive keys for existing peers on startup
+  // Re-derive keys for existing peers whenever peer list updates
   useEffect(() => {
     const reloadPeerKeys = async () => {
       if (!isReady) return;
@@ -85,13 +85,17 @@ export default function Home() {
     };
     
     reloadPeerKeys();
-  }, [isReady, myPeerId, addPeerKey]);
+  }, [peers, isReady, myPeerId, addPeerKey]);
 
+  // Separate effect for self-registration (runs only once when conditions are met)
   useEffect(() => {
-    if (publicKey && myName && !peers.find(p => p.id === myPeerId)) {
-      registerSelf.mutate();
+    if (publicKey && myName && !registerSelf.isSuccess && !registerSelf.isPending) {
+      const selfExists = peers.find(p => p.id === myPeerId);
+      if (!selfExists) {
+        registerSelf.mutate();
+      }
     }
-  }, [publicKey, myPeerId, myName]);
+  }, [publicKey, myName, myPeerId]);
 
   const handleAccountComplete = (name: string, email?: string) => {
     setMyName(name);
