@@ -190,5 +190,127 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User account management
+  app.post('/api/users/register', async (req, res) => {
+    try {
+      const { id, email, name, publicKey, encryptedPrivateKey } = req.body;
+      
+      if (!id || !email || !name || !publicKey || !encryptedPrivateKey) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(409).json({ error: 'Email already registered' });
+      }
+
+      const user = await storage.createUser({
+        id,
+        email,
+        name,
+        publicKey,
+        encryptedPrivateKey,
+      });
+
+      res.json({ success: true, userId: user.id });
+    } catch (error) {
+      console.error('Registration error:', error);
+      res.status(500).json({ error: 'Failed to register user' });
+    }
+  });
+
+  app.get('/api/users/:id', async (req, res) => {
+    try {
+      const user = await storage.getUser(req.params.id);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      res.json(user);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch user' });
+    }
+  });
+
+  app.post('/api/users/request-recovery', async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ error: 'Email required' });
+      }
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ error: 'Email not found' });
+      }
+
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+      await storage.createRecoveryCode({
+        email,
+        code,
+        expiresAt,
+        used: false,
+      });
+
+      // SECURITY NOTE (MVP/Hackathon only):
+      // In production, this code should be sent via email (using Resend, SendGrid, etc.)
+      // and NOT returned in the API response. The current implementation is insecure
+      // as it allows anyone to request a code for any email and receive it immediately.
+      // TODO: Integrate with Replit's email connector (Resend/SendGrid) for production.
+      // TODO: Add rate limiting to prevent abuse and enumeration attacks.
+      res.json({ 
+        success: true, 
+        code,
+        message: 'Recovery code generated. In production, this would be sent via email.'
+      });
+    } catch (error) {
+      console.error('Recovery request error:', error);
+      res.status(500).json({ error: 'Failed to generate recovery code' });
+    }
+  });
+
+  app.post('/api/users/verify-recovery', async (req, res) => {
+    try {
+      const { email, code } = req.body;
+      
+      if (!email || !code) {
+        return res.status(400).json({ error: 'Email and code required' });
+      }
+
+      const recoveryCode = await storage.getRecoveryCode(email, code);
+      
+      if (!recoveryCode) {
+        return res.status(401).json({ error: 'Invalid or expired recovery code' });
+      }
+
+      if (new Date() > recoveryCode.expiresAt) {
+        return res.status(401).json({ error: 'Recovery code expired' });
+      }
+
+      await storage.markRecoveryCodeUsed(recoveryCode.id);
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      res.json({
+        success: true,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          publicKey: user.publicKey,
+          encryptedPrivateKey: user.encryptedPrivateKey,
+        },
+      });
+    } catch (error) {
+      console.error('Recovery verification error:', error);
+      res.status(500).json({ error: 'Failed to verify recovery code' });
+    }
+  });
+
   return httpServer;
 }

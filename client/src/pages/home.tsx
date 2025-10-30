@@ -4,12 +4,22 @@ import { PeerList } from "@/components/peer-list";
 import { ChatWindow } from "@/components/chat-window";
 import { PeerDiscovery } from "@/components/peer-discovery";
 import { ConnectionStatus } from "@/components/connection-status";
+import { AccountSetup } from "@/components/account-setup";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { useEncryption } from "@/hooks/use-encryption";
-import { Shield, Plus } from "lucide-react";
+import { Shield, Plus, Settings, Download, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import type { Peer } from "@shared/schema";
+import { exportIdentity, type IdentityExport } from "@/lib/crypto";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Home() {
   const [selectedPeer, setSelectedPeer] = useState<string | null>(null);
@@ -17,8 +27,11 @@ export default function Home() {
   const [myName, setMyName] = useState(() => {
     return localStorage.getItem('cypherChat_myName') || "";
   });
-  const [showNameSetup, setShowNameSetup] = useState(!myName);
-  const [myPeerId] = useState(() => {
+  const [myEmail, setMyEmail] = useState(() => {
+    return localStorage.getItem('cypherChat_email') || "";
+  });
+  const [showAccountSetup, setShowAccountSetup] = useState(!myName);
+  const [myPeerId, setMyPeerId] = useState(() => {
     const stored = localStorage.getItem('cypherChat_peerId');
     if (stored) return stored;
     const newId = "peer-" + crypto.randomUUID();
@@ -26,7 +39,7 @@ export default function Home() {
     return newId;
   });
 
-  const { publicKey, addPeerKey, encrypt, decrypt, isReady } = useEncryption();
+  const { publicKey, privateKey, addPeerKey, encrypt, decrypt, isReady, setKeys } = useEncryption();
 
   const { data: peers = [], isLoading } = useQuery<Peer[]>({
     queryKey: ['/api/peers'],
@@ -69,51 +82,65 @@ export default function Home() {
     }
   }, [publicKey, myPeerId, myName, peers]);
 
-  const handleNameSetup = (name: string) => {
+  const handleAccountComplete = (name: string, email?: string) => {
     setMyName(name);
     localStorage.setItem('cypherChat_myName', name);
-    setShowNameSetup(false);
+    if (email) {
+      setMyEmail(email);
+      localStorage.setItem('cypherChat_email', email);
+    }
+    setShowAccountSetup(false);
   };
 
-  if (showNameSetup) {
+  const handleIdentityImport = async (identity: IdentityExport) => {
+    setMyPeerId(identity.peerId);
+    localStorage.setItem('cypherChat_peerId', identity.peerId);
+    
+    setMyName(identity.name);
+    localStorage.setItem('cypherChat_myName', identity.name);
+    
+    if (identity.email) {
+      setMyEmail(identity.email);
+      localStorage.setItem('cypherChat_email', identity.email);
+    }
+    
+    await setKeys(identity.publicKey, identity.privateKey, identity.sharedKeys);
+    setShowAccountSetup(false);
+  };
+
+  const handleExportIdentity = () => {
+    if (!publicKey || !privateKey) return;
+    
+    const sharedKeysData = localStorage.getItem('cypherChat_sharedKeys');
+    const sharedKeys = sharedKeysData ? JSON.parse(sharedKeysData) : undefined;
+    
+    const exportData = exportIdentity(
+      myPeerId,
+      myName,
+      publicKey,
+      privateKey,
+      myEmail || undefined,
+      sharedKeys
+    );
+    
+    const blob = new Blob([exportData], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cypherchat-identity-${myName}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (showAccountSetup) {
     return (
-      <div className="flex h-screen bg-background items-center justify-center p-8">
-        <div className="max-w-md w-full space-y-6 bg-card p-8 rounded-lg border border-border">
-          <div className="space-y-2 text-center">
-            <Shield className="w-16 h-16 text-primary mx-auto" />
-            <h1 className="text-2xl font-bold">Welcome to CypherChat</h1>
-            <p className="text-muted-foreground text-sm">
-              Choose a display name for your DAWN Black Box node
-            </p>
-          </div>
-          <div className="space-y-4">
-            <input
-              type="text"
-              placeholder="Enter your name"
-              className="w-full px-4 py-3 bg-background border border-input rounded-lg focus:ring-2 focus:ring-ring focus:outline-none"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && e.currentTarget.value.trim()) {
-                  handleNameSetup(e.currentTarget.value.trim());
-                }
-              }}
-              autoFocus
-              data-testid="input-user-name"
-            />
-            <Button
-              onClick={(e) => {
-                const input = e.currentTarget.previousElementSibling as HTMLInputElement;
-                if (input.value.trim()) {
-                  handleNameSetup(input.value.trim());
-                }
-              }}
-              className="w-full"
-              data-testid="button-save-name"
-            >
-              Continue
-            </Button>
-          </div>
-        </div>
-      </div>
+      <AccountSetup
+        onComplete={handleAccountComplete}
+        onImport={handleIdentityImport}
+        myPeerId={myPeerId}
+        publicKey={publicKey || ""}
+        privateKey={privateKey || ""}
+      />
     );
   }
 
@@ -133,14 +160,41 @@ export default function Home() {
                 CypherChat
               </h1>
             </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setShowDiscovery(true)}
-              data-testid="button-add-peer"
-            >
-              <Plus className="w-5 h-5" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => setShowDiscovery(true)}
+                data-testid="button-add-peer"
+              >
+                <Plus className="w-5 h-5" />
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    data-testid="button-settings"
+                  >
+                    <Settings className="w-5 h-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Account</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleExportIdentity} data-testid="menu-export">
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Identity
+                  </DropdownMenuItem>
+                  {myEmail && (
+                    <DropdownMenuItem disabled>
+                      <Mail className="w-4 h-4 mr-2" />
+                      {myEmail}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
           <ConnectionStatus connectedCount={connectedPeers.length} />
         </div>

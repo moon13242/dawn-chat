@@ -99,11 +99,43 @@ export function useEncryption() {
     return await decryptMessage(ciphertext, iv, sharedKey);
   };
 
+  const setKeys = async (newPublicKey: string, newPrivateKey: string, sharedKeys?: Record<string, string>) => {
+    const sharedKeyMap = new Map<string, CryptoKey>();
+    
+    if (sharedKeys) {
+      for (const [peerId, peerPublicKey] of Object.entries(sharedKeys)) {
+        try {
+          const sharedKey = await deriveSharedKey(newPrivateKey, peerPublicKey);
+          sharedKeyMap.set(peerId, sharedKey);
+        } catch (error) {
+          console.error(`Failed to derive key for peer ${peerId}:`, error);
+        }
+      }
+    }
+    
+    setKeyStore({
+      publicKey: newPublicKey,
+      privateKey: newPrivateKey,
+      sharedKeys: sharedKeyMap,
+    });
+
+    localStorage.setItem('cypherChat_keys', JSON.stringify({
+      publicKey: newPublicKey,
+      privateKey: newPrivateKey,
+    }));
+
+    if (sharedKeys) {
+      localStorage.setItem('cypherChat_sharedKeys', JSON.stringify(sharedKeys));
+    }
+  };
+
   return {
     publicKey: keyStore?.publicKey,
+    privateKey: keyStore?.privateKey,
     addPeerKey,
     encrypt,
     decrypt,
+    setKeys,
     isReady: !!keyStore,
   };
 }
